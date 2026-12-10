@@ -1,41 +1,41 @@
 # Muslim App
 
-Aplikasi Flutter untuk membaca Al-Quran, melihat jadwal shalat, mencatat ibadah, dan mengakses asisten AI seputar Islam.
+Aplikasi mobile berbasis Flutter untuk membaca Al-Quran, memantau jadwal shalat, menentukan arah kiblat, mencatat aktivitas ibadah, dan mengakses asisten tanya jawab keislaman.
 
-## Fitur
+## Fitur Utama
 
-- Al-Quran dengan terjemahan Indonesia dan penanda bacaan terakhir.
-- Jadwal shalat berdasarkan kota, dengan deteksi lokasi GPS atau pemilihan manual.
-- Arah kiblat menggunakan lokasi dan sensor kompas.
-- Doa harian, doa favorit, Asmaul Husna, serta pencarian dan penyimpanan hadits.
-- Tasbih digital dengan umpan balik getaran.
-- Catatan shalat, ceramah, dan infaq.
-- Tanya jawab keislaman melalui Gemini API.
-- Login Google, penyimpanan data pengguna di Firestore, serta tema terang dan gelap.
+- **Al-Quran**: Daftar surah dengan terjemahan bahasa Indonesia dan penanda bacaan terakhir (berbasis data JSON lokal dengan dukungan pembaruan daring).
+- **Jadwal Shalat**: Waktu shalat berdasarkan kota menggunakan deteksi lokasi GPS atau pemilihan manual.
+- **Arah Kiblat**: Penentuan arah kiblat menggunakan koordinat lokasi dan sensor kompas perangkat.
+- **Doa, Asmaul Husna, dan Hadits**: Kumpulan doa harian, Asmaul Husna, serta pencarian dan penyimpanan hadits.
+- **Tasbih Digital**: Penghitung dzikir dengan umpan balik getaran.
+- **Catatan Ibadah**: Pencatatan shalat, catatan ceramah, dan catatan infaq.
+- **Asisten AI**: Tanya jawab keislaman terintegrasi dengan Gemini API.
+- **Akun dan Sinkronisasi**: Autentikasi Google, sinkronisasi data ke Cloud Firestore saat login dan perubahan data, serta dukungan tema terang dan gelap.
 
-## Teknologi
+## Arsitektur dan Teknologi
 
-- Flutter dan Dart.
-- Provider untuk pengelolaan state.
-- Firebase Authentication dan Cloud Firestore.
-- SharedPreferences dan Flutter Secure Storage untuk penyimpanan lokal.
-- MyQuran untuk jadwal shalat, EQuran untuk data Quran daring, dan Hadith Gading untuk hadits.
+| Komponen | Teknologi |
+| :--- | :--- |
+| Framework | Flutter (Dart SDK `^3.12.0`) |
+| State Management | Provider (`^6.1.5+1`) |
+| Backend & Auth | Firebase Authentication, Cloud Firestore |
+| Penyimpanan Lokal | SharedPreferences, Flutter Secure Storage |
+| Layanan Eksternal | MyQuran API, EQuran API, Hadith Gading API, Gemini API |
 
-Quran, doa, dan Asmaul Husna mengutamakan data JSON lokal. Sinkronisasi Firestore dilakukan saat login dan perubahan data, bukan melalui listener real-time.
+## Prasyarat
 
-## Persyaratan
+- Flutter SDK dengan Dart SDK `^3.12.0` (`>=3.12.0 <4.0.0`).
+- Android SDK Platform 36 (`compileSdk 36`, `targetSdk 36`) dan Java 17.
+- Perangkat fisik Android atau emulator (fitur kompas kiblat memerlukan sensor magnetometer).
+- Project Firebase dengan **Google Sign-In** dan **Cloud Firestore** aktif.
+- API key Gemini yang valid.
 
-- Flutter dengan Dart SDK `>=3.12.0 <4.0.0`.
-- Android SDK Platform 36 dan toolchain Android yang kompatibel dengan Flutter.
-- Perangkat Android atau emulator. Fitur kiblat memerlukan sensor kompas.
-- Project Firebase dengan Google Sign-In dan Cloud Firestore yang telah dikonfigurasi.
-- API key Gemini untuk fitur AI.
+> Konfigurasi platform yang terdokumentasi dan diuji pada repositori ini ditujukan untuk Android (`id.muslimapp.app`). Direktori `ios/` tersedia namun belum dilengkapi konfigurasi Firebase.
 
-Petunjuk berikut ditujukan untuk Android. Folder iOS tersedia, tetapi konfigurasi Firebase yang tercatat di repositori hanya mencakup Android.
+## Instalasi dan Konfigurasi
 
-## Instalasi
-
-### 1. Unduh repositori
+### 1. Kloning Repositori dan Unduh Dependensi
 
 ```bash
 git clone https://github.com/wibisanabama/muslim-app.git
@@ -45,62 +45,72 @@ flutter pub get
 
 ### 2. Konfigurasi Firebase
 
-Daftarkan aplikasi Android dengan package `id.muslimapp.app` pada project Firebase yang digunakan. Aktifkan penyedia login Google dan daftarkan sidik jari sertifikat penandatanganan aplikasi.
+1. Daftarkan aplikasi Android dengan package name `id.muslimapp.app` pada Firebase Console.
+2. Aktifkan penyedia login **Google** dan tambahkan SHA-1/SHA-256 sertifikat penandatanganan aplikasi.
+3. Tempatkan file konfigurasi berikut (keduanya dikecualikan oleh `.gitignore`):
+   - `android/app/google-services.json` (unduh dari Firebase Console).
+   - `lib/firebase_options.dart` (hasilkan menggunakan FlutterFire CLI dengan kelas `DefaultFirebaseOptions`).
+4. Sesuaikan `.firebaserc`, `firebase.json`, dan `firestore.rules` dengan project Firebase yang digunakan, lalu deploy aturan keamanan Firestore sebelum menjalankan aplikasi.
 
-Siapkan file berikut dari konfigurasi project Firebase yang sama:
+### 3. Konfigurasi Gemini API
 
-- `android/app/google-services.json` dari Firebase Console.
-- `lib/firebase_options.dart` melalui FlutterFire CLI, dengan kelas `DefaultFirebaseOptions`.
-
-Kedua file tersebut diabaikan oleh Git. Siapkan database Firestore dan aturan aksesnya sebelum menggunakan sinkronisasi akun. Konfigurasi deployment berada di `.firebaserc`, `firebase.json`, dan `firestore.rules`; sesuaikan dengan project Firebase yang digunakan.
-
-### 3. Konfigurasi Gemini
-
-Buat `lib/gemini_config.dart`:
+Buat file `lib/gemini_config.dart` (dikecualikan oleh `.gitignore`):
 
 ```dart
 class GeminiConfig {
-  static const String apiKey = 'API_KEY_GEMINI_ANDA';
+  static const String apiKey = 'GEMINI_API_KEY';
 }
 ```
 
-File ini diabaikan oleh Git. Implementasi chat saat ini mengakses Gemini langsung dari aplikasi. API key yang disertakan dalam aplikasi tetap dapat diekstrak dari hasil build.
+> Catatan Keamanan: Klien Flutter saat ini memanggil Gemini API secara langsung menggunakan `GeminiConfig.apiKey`, sehingga API key dapat diekstrak dari biner aplikasi. Direktori `functions/` berisi kode proxy Firebase Functions, namun belum diintegrasikan ke klien.
 
-Folder `functions/` berisi proxy Firebase Functions untuk Gemini, tetapi belum digunakan oleh klien Flutter.
-
-### 4. Jalankan aplikasi
+### 4. Menjalankan Aplikasi
 
 ```bash
 flutter run
 ```
 
-Login menggunakan akun Google. Koneksi internet diperlukan untuk autentikasi, sinkronisasi, jadwal shalat, hadits, dan chat AI.
+## Build Rilis Android
 
-## Build Android
+1. Untuk build rilis bertanda tangan produksi, buat file `android/key.properties`:
 
-```bash
-flutter build apk --release
-```
+   ```properties
+   storePassword=<password_keystore>
+   keyPassword=<password_key>
+   keyAlias=<alias_key>
+   storeFile=<path_relatif_terhadap_android/app>
+   ```
 
-APK dihasilkan di `build/app/outputs/flutter-apk/app-release.apk`.
+2. Jalankan perintah build:
 
-Untuk penandatanganan rilis, siapkan keystore dan `android/key.properties` dengan properti `storePassword`, `keyPassword`, `keyAlias`, dan `storeFile`. Path `storeFile` relatif terhadap `android/app/`. Tanpa konfigurasi keystore, build release menggunakan debug key dan tidak ditujukan untuk publikasi.
+   ```bash
+   flutter build apk --release
+   ```
 
-## Struktur Proyek
+Output APK dihasilkan pada `build/app/outputs/flutter-apk/app-release.apk`. Jika `android/key.properties` tidak tersedia, Gradle akan menggunakan debug key (tidak layak untuk distribusi publik).
 
-- `lib/view/`: halaman dan komponen antarmuka.
-- `lib/viewmodel/`: state dan logika aplikasi.
-- `lib/repository/`: akses API, autentikasi, dan penyimpanan data.
-- `lib/model/`: model data.
-- `lib/constants/`: alamat API.
-- `lib/utils/`: logging dan pemformatan error.
-- `assets/`: data JSON dan ikon.
-- `android/` dan `ios/`: konfigurasi platform.
-- `functions/`: kode proxy Gemini berbasis Firebase Functions.
+## Verifikasi Kode
 
-## Pemeriksaan Kode
+Jalankan pemeriksaan format dan analisis statis sebelum melakukan commit:
 
 ```bash
 dart format --output=none --set-exit-if-changed lib
 flutter analyze
+```
+
+## Struktur Proyek
+
+```text
+.
+├── android/        # Konfigurasi build dan native Android
+├── assets/         # Data JSON lokal (Al-Quran, doa, Asmaul Husna) dan ikon
+├── functions/      # Proxy Gemini API berbasis Firebase Functions
+├── ios/            # Konfigurasi native iOS
+└── lib/
+    ├── constants/  # Definisi endpoint API
+    ├── model/      # Model data
+    ├── repository/ # Akses API eksternal, autentikasi, dan persistensi data
+    ├── utils/      # Utilitas logging dan pemformatan error
+    ├── view/       # Halaman dan komponen antarmuka (UI)
+    └── viewmodel/  # Pengelolaan state dan logika bisnis (Provider)
 ```
